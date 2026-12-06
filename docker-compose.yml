@@ -25,6 +25,10 @@ services:
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (32+ characters)}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+      # LLM_PROVIDER=fake runs the whole stack without spending AI quota (smoke and load tests).
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      FAKE_LLM_LATENCY_MS: ${FAKE_LLM_LATENCY_MS:-800}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
       CORS_ORIGINS: http://localhost:8080
       # Safe only because the backend port is not published: nginx is its sole client.
       FORWARDED_ALLOW_IPS: "*"

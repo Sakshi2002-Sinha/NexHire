@@ -37,8 +37,10 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: backend/requirements-dev.txt
+      - name: Dependency files are UTF-8
+        run: python scripts/check_text_files.py
       - run: pip install -r requirements-dev.txt
-      - run: ruff check app tests alembic/env.py
+      - run: ruff check app tests scripts alembic/env.py gunicorn.conf.py
       - name: Migrations apply and match the models
         run: |
           alembic upgrade head

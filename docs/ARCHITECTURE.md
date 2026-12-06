@@ -225,6 +225,11 @@ The browser's Web Speech API creates the transcript. The server calculates pace,
 | `GEMINI_MODEL` | No | Defaults to `gemini-3.1-flash-lite` |
 | `CORS_ORIGINS` | Production | Exact allowed website origins, with no trailing slash |
 | `DAILY_INTERVIEWS` | No | Interview starts per user per day, default 3 |
+| `LLM_PROVIDER` | No | `gemini` (default) or `fake` for canned replies in tests and load tests |
+| `FAKE_LLM_LATENCY_MS` | No | Delay of each fake reply, default 800 |
+| `REDIS_URL` | No | Not used yet; needed from phase 2 of [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) |
+| `ASYNC_EVALUATION` | No | Not used yet; `true` requires `REDIS_URL` (phase 3) |
+| `WEB_CONCURRENCY` | No | gunicorn workers in the Docker image, default 1 |
 | `VITE_API_URL` | Frontend | API base URL, with no trailing slash |
 
 ## 8. Known limitations

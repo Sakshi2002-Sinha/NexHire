@@ -6,7 +6,10 @@ _db_file = os.path.join(tempfile.mkdtemp(prefix="nexhire-test-"), "test.db")
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", f"sqlite:///{_db_file}")
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-123"
 os.environ["GEMINI_API_KEY"] = ""
-os.environ.pop("DIRECT_URL", None)
+# Pinned so a developer's .env can't change what the suite runs against.
+os.environ["LLM_PROVIDER"] = "gemini"
+for _name in ("DIRECT_URL", "REDIS_URL", "ASYNC_EVALUATION"):
+    os.environ.pop(_name, None)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

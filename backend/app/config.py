@@ -28,6 +28,20 @@ def _required(name: str) -> str:
     return value
 
 
+def _flag(name: str, default: bool = False) -> bool:
+    value = os.getenv(name, "").strip().lower()
+    if not value:
+        return default
+    if value in ("1", "true", "yes", "on"):
+        return True
+    if value in ("0", "false", "no", "off"):
+        return False
+    raise RuntimeError(f"{name} must be true or false, got {value!r}")
+
+
+LLM_PROVIDERS = ("gemini", "fake")
+
+
 @dataclass(frozen=True)
 class Settings:
     database_url: str
@@ -42,6 +56,13 @@ class Settings:
     login_rpm: int
     daily_interviews: int
     max_resume_bytes: int
+    # "fake" returns canned, schema-valid replies: for tests, CI smoke tests and load tests.
+    llm_provider: str
+    fake_llm_latency_ms: int
+    # Optional. Without it the app runs on one instance with in-memory limits (see docs/SYSTEM_DESIGN.md).
+    redis_url: str
+    # Evaluate answers on background workers (phase 3). Needs Redis.
+    async_evaluation: bool
 
 
 def load_settings() -> Settings:
@@ -49,6 +70,16 @@ def load_settings() -> Settings:
     if len(secret) < 32:
         raise RuntimeError("SECRET_KEY must be at least 32 characters")
     origins = os.getenv("CORS_ORIGINS", DEFAULT_ORIGINS)
+
+    llm_provider = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
+    if llm_provider not in LLM_PROVIDERS:
+        raise RuntimeError(f"LLM_PROVIDER must be one of {', '.join(LLM_PROVIDERS)}")
+
+    redis_url = os.getenv("REDIS_URL", "").strip()
+    async_evaluation = _flag("ASYNC_EVALUATION")
+    if async_evaluation and not redis_url:
+        raise RuntimeError("ASYNC_EVALUATION needs REDIS_URL: background workers get their jobs through Redis")
+
     return Settings(
         database_url=normalize_database_url(_required("DATABASE_URL")),
         secret_key=secret,
@@ -62,6 +93,10 @@ def load_settings() -> Settings:
         login_rpm=int(os.getenv("LOGIN_RPM", "10")),
         daily_interviews=int(os.getenv("DAILY_INTERVIEWS", "3")),
         max_resume_bytes=int(os.getenv("MAX_RESUME_BYTES", str(5 * 1024 * 1024))),
+        llm_provider=llm_provider,
+        fake_llm_latency_ms=int(os.getenv("FAKE_LLM_LATENCY_MS", "800")),
+        redis_url=redis_url,
+        async_evaluation=async_evaluation,
     )
 
 
