@@ -1,20 +1,24 @@
-"""Every Gemini call lives here, so the provider can be swapped or mocked in one place."""
+"""Every LLM call lives here: prompts, output validation, retries and the request budget.
+
+The provider that actually answers (Gemini, or a fake for tests and load tests)
+is chosen in llm_providers, so nothing here depends on which one runs.
+"""
 import json
 import logging
-import threading
 import time
 
-from google import genai
-from google.genai import errors, types
+from google.genai import errors
 from pydantic import BaseModel, ValidationError
 
 from app.config import settings
 from app.rate_limit import SlidingWindowLimiter
+from app.services.llm_providers import LLMQuotaExceeded, LLMUnavailable, get_provider
 
 logger = logging.getLogger("nexhire.llm")
 
+__all__ = ["LLMQuotaExceeded", "LLMUnavailable", "evaluate_answer", "extract_resume_profile", "generate_question"]
+
 MAX_ATTEMPTS = 2
-REQUEST_TIMEOUT_MS = 30_000
 NON_RETRYABLE_STATUS = {400, 401, 403, 404}
 QUOTA_COOLDOWN_SECONDS = 1800
 # Server-side weights: one consistent formula instead of a model-invented total.
@@ -26,17 +30,7 @@ SCORE_WEIGHTS = {
 }
 
 gemini_budget = SlidingWindowLimiter(settings.gemini_rpm)
-_client = None
-_client_lock = threading.Lock()
 _quota_blocked_until = 0.0
-
-
-class LLMUnavailable(Exception):
-    """The provider could not produce a valid response."""
-
-
-class LLMQuotaExceeded(LLMUnavailable):
-    """The provider's daily quota is used up, so retrying now cannot succeed."""
 
 
 class QuestionOutput(BaseModel):
@@ -92,32 +86,9 @@ class ResumeProfileOutput(BaseModel):
     education: list[EducationOutput]
 
 
-def _get_client():
-    global _client
-    if not settings.gemini_api_key:
-        raise LLMUnavailable("GEMINI_API_KEY is not configured")
-    with _client_lock:
-        if _client is None:
-            _client = genai.Client(
-                api_key=settings.gemini_api_key,
-                # Structured JSON output is only available on the v1beta API.
-                http_options=types.HttpOptions(api_version="v1beta", timeout=REQUEST_TIMEOUT_MS),
-            )
-    return _client
-
-
 def _call_model(system: str, prompt: str, schema: type[BaseModel], temperature: float) -> str:
-    response = _get_client().models.generate_content(
-        model=settings.gemini_model,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=system,
-            temperature=temperature,
-            response_mime_type="application/json",
-            response_schema=schema,
-        ),
-    )
-    return response.text or ""
+    """The single point where a provider is called. Tests replace this to simulate replies."""
+    return get_provider().generate_json(system, prompt, schema, temperature)
 
 
 def _strip_fences(text: str) -> str:
@@ -140,7 +111,7 @@ def _generate(system: str, prompt: str, schema: type[BaseModel], temperature: fl
         try:
             raw = _call_model(system, prompt, schema, temperature)
             parsed = schema.model_validate(json.loads(_strip_fences(raw)))
-            logger.info("llm_ok schema=%s attempt=%d ms=%d", schema.__name__, attempt,
+            logger.info("llm_ok provider=%s schema=%s attempt=%d ms=%d", get_provider().name, schema.__name__, attempt,
                         (time.perf_counter() - started) * 1000)
             return parsed
         except LLMUnavailable:
