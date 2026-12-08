@@ -1,6 +1,7 @@
 import logging
 import time
 import uuid
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,17 +11,27 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.dependencies import get_db
+from app.mcp_server import MCP_PATH, mcp_gateway
 from app.routes.auth import router as auth_router
 from app.routes.dashboard import router as dashboard_router
 from app.routes.history import router as history_router
 from app.routes.interview import router as interview_router
 from app.routes.resume import router as resume_router
+from app.routes.tokens import router as tokens_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("nexhire.api")
 
 # The schema is owned by Alembic migrations; the app never creates tables at startup.
-app = FastAPI(title="NexHire API", version="1.0.0")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    async with mcp_gateway.run():
+        yield
+
+
+app = FastAPI(title="NexHire API", version="1.0.0", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -58,6 +69,9 @@ app.include_router(interview_router)
 app.include_router(resume_router)
 app.include_router(history_router)
 app.include_router(dashboard_router)
+app.include_router(tokens_router)
+# MCP clients (Claude and other AI tools) connect here with a personal access token.
+app.router.add_route(MCP_PATH, mcp_gateway, methods=["GET", "POST", "DELETE"], include_in_schema=False)
 
 
 @app.get("/health", tags=["Ops"])

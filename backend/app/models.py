@@ -140,3 +140,24 @@ class Answer(Base):
     created_at = Column(DateTime, default=utcnow)
 
     question = relationship("Question", back_populates="answer")
+
+
+class ApiToken(Base):
+    """A personal access token that lets an AI tool read the owner's interview data over MCP.
+
+    Only a SHA-256 hash is stored: the token is shown once at creation and can't be recovered.
+    """
+
+    __tablename__ = "api_tokens"
+    __table_args__ = (Index("ix_api_tokens_user_id", "user_id"),)
+
+    id = Column(String, primary_key=True, default=new_id)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String(60), nullable=False)
+    token_hash = Column(String(64), nullable=False, unique=True)
+    # The first characters of the token, so the user can tell tokens apart without seeing the secret.
+    prefix = Column(String(16), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    expires_at = Column(DateTime, nullable=True)
+    last_used_at = Column(DateTime, nullable=True)
+    revoked_at = Column(DateTime, nullable=True)

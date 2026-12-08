@@ -1,4 +1,4 @@
-import { History, LayoutDashboard, LogOut, MessagesSquare, Network } from "lucide-react";
+import { Bot, History, LayoutDashboard, LogOut, MessagesSquare, Network } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { NavLink, useNavigate } from "react-router-dom";
 
@@ -10,6 +10,7 @@ const LINKS = [
   ["/interview", "Interview", MessagesSquare],
   ["/resume", "Resume", Network],
   ["/history", "History", History],
+  ["/ai-access", "AI access", Bot],
 ];
 
 function Navbar() {

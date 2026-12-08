@@ -311,6 +311,7 @@ Redis keys (all with a TTL, all rebuildable):
 | `WS /ws/interview/{session_id}` | New. Real-time events and voice turns |
 | `GET /ready` | Also checks Redis when it is configured (**exists** for the DB) |
 | `GET /metrics` | New. Prometheus metrics; internal network only |
+| `POST /mcp` | **Exists.** MCP server for AI assistants: stateless Streamable HTTP, so it scales with the API replicas. Its per-user limit moves to the Redis limiter in phase 2. See [MCP.md](MCP.md) |
 
 **Redis stays optional.** With `REDIS_URL` unset, the app runs exactly as today: synchronous evaluation, in-memory limits, no voice mode. The current free Render/Vercel deployment keeps working while the full stack runs on Docker.
 

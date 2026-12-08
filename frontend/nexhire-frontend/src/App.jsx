@@ -16,6 +16,7 @@ const InterviewPage = lazy(() => import("./pages/InterviewPage"));
 const HistoryPage = lazy(() => import("./pages/HistoryPage"));
 const HistoryDetailsPage = lazy(() => import("./pages/HistoryDetailsPage"));
 const ResumePage = lazy(() => import("./pages/ResumePage"));
+const AiAccessPage = lazy(() => import("./pages/AiAccessPage"));
 
 function App() {
   const dispatch = useDispatch();
@@ -46,6 +47,7 @@ function App() {
             <Route path="/resume" element={<ResumePage />} />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/history/:sessionId" element={<HistoryDetailsPage />} />
+            <Route path="/ai-access" element={<AiAccessPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
