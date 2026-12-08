@@ -238,3 +238,25 @@ class ResumeTreeResponse(BaseModel):
     source: Literal["ai", "basic"]
     stats: ResumeTreeStats
     tree: TreeNode
+
+
+class ApiTokenCreate(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    # None means the token never expires; the UI defaults to 90 days.
+    expires_in_days: Literal[30, 90, 365] | None = 90
+
+
+class ApiTokenOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    prefix: str
+    created_at: UTCDateTime
+    expires_at: UTCDateTime | None = None
+    last_used_at: UTCDateTime | None = None
+
+
+class ApiTokenCreated(ApiTokenOut):
+    # Returned only once, at creation.
+    token: str

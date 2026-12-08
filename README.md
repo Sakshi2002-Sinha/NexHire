@@ -18,6 +18,7 @@ AI mock interview platform that turns your resume into a skill tree, questions y
 - **Four-skill scoring:** technical depth, problem solving, communication, and confidence
 - **Refresh-safe sessions:** interviews and unsent drafts survive a page reload
 - **Progress dashboard:** score trend, skill breakdown, and topics to revisit
+- **MCP server:** Claude and other AI assistants can read your interview history and scores through read-only access tokens ([setup](docs/MCP.md))
 
 | Resume skill tree | Live feedback |
 |---|---|
@@ -48,7 +49,7 @@ See the [architecture guide](docs/ARCHITECTURE.md) for the data model, API, and 
 - **Connection management:** no database transaction stays open during an AI call.
 - **Security:** ownership checks on every resource, bcrypt, rate limiting, upload validation, and prompt-injection fencing.
 - **AI cost control:** one request both scores an answer and drafts the next question, with per-user and daily limits.
-- **Delivery:** versioned migrations, 50 automated tests, and CI for lint, tests, migrations, and image builds.
+- **Delivery:** versioned migrations, 85 automated tests, and CI for lint, tests, migrations, and image builds.
 
 ## Run locally
 
@@ -96,4 +97,5 @@ Tests use an isolated database and a fake AI provider, so they need no API key.
 
 - [Architecture](docs/ARCHITECTURE.md): system design, data model, API, and key flows
 - [Project guide](docs/NEXHIRE_PROJECT_GUIDE.md): trade-offs, code walkthrough, interview Q&A, and roadmap
+- [MCP server](docs/MCP.md): connect Claude or other AI tools to your interview data
 - [Deployment guide](docs/DEPLOYMENT.md): Supabase, Render, and Vercel setup

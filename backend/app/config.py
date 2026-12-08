@@ -63,6 +63,8 @@ class Settings:
     redis_url: str
     # Evaluate answers on background workers (phase 3). Needs Redis.
     async_evaluation: bool
+    # MCP requests per minute per access token. Reads only, but each one is a few DB queries.
+    mcp_user_rpm: int
 
 
 def load_settings() -> Settings:
@@ -97,6 +99,7 @@ def load_settings() -> Settings:
         fake_llm_latency_ms=int(os.getenv("FAKE_LLM_LATENCY_MS", "800")),
         redis_url=redis_url,
         async_evaluation=async_evaluation,
+        mcp_user_rpm=int(os.getenv("MCP_USER_RPM", "60")),
     )
 
 

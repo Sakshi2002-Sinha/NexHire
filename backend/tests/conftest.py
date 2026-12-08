@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.database import Base, engine  # noqa: E402
 from app.limits import ai_limiter, login_limiter  # noqa: E402
 from app.main import app  # noqa: E402
+from app.mcp_server import mcp_limiter  # noqa: E402
 from app.services import gemini_service as llm  # noqa: E402
 
 
@@ -62,6 +63,7 @@ def clean_state():
     Base.metadata.create_all(engine)
     ai_limiter.reset()
     login_limiter.reset()
+    mcp_limiter.reset()
     llm.gemini_budget.reset()
     llm._quota_blocked_until = 0.0
     yield

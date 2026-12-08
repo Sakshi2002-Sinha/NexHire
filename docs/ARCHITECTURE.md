@@ -29,6 +29,7 @@ NexHire/
 │   ├── alembic/                  # Versioned schema migrations
 │   ├── app/
 │   │   ├── main.py               # App setup, CORS, request IDs, /health, /ready
+│   │   ├── mcp_server.py         # MCP tools and token-checking gateway at /mcp
 │   │   ├── config.py             # Validated environment settings
 │   │   ├── models.py             # Tables, constraints, indexes
 │   │   ├── schemas.py            # Request and response contracts
@@ -59,6 +60,7 @@ erDiagram
     RESUMES |o--o{ INTERVIEW_SESSIONS : personalizes
     INTERVIEW_SESSIONS ||--o{ QUESTIONS : contains
     QUESTIONS ||--o| ANSWERS : receives
+    USERS ||--o{ API_TOKENS : creates
 
     USERS {
         string id PK
@@ -118,6 +120,17 @@ erDiagram
         jsonb speech
         datetime created_at
     }
+    API_TOKENS {
+        string id PK
+        string user_id FK
+        string name
+        string token_hash UK
+        string prefix
+        datetime created_at
+        datetime expires_at
+        datetime last_used_at
+        datetime revoked_at
+    }
 ```
 
 | Rule | Enforcement | Why it matters |
@@ -127,6 +140,7 @@ erDiagram
 | One question per position | Unique `(session_id, question_order)` | Concurrent requests cannot create duplicate next questions |
 | User deletion removes owned data | `ON DELETE CASCADE` | No orphaned personal data |
 | Resume deletion keeps history | `ON DELETE SET NULL` | Past interviews remain readable |
+| Access tokens are never stored in plain text | Only a SHA-256 `token_hash` (unique) and a display prefix | A database leak doesn't reveal usable tokens |
 
 ## 4. API
 
@@ -149,6 +163,10 @@ Everything except registration, login, `/health`, and `/ready` requires `Authori
 | GET | `/history` | List past sessions |
 | GET | `/history/{session_id}` | Read one past session |
 | GET | `/dashboard/stats` | Read trends, skill averages, and weak topics |
+| POST | `/auth/tokens` | Create a read-only MCP access token, shown once |
+| GET | `/auth/tokens` | List active access tokens |
+| POST | `/auth/tokens/{token_id}/revoke` | Revoke an access token |
+| POST | `/mcp` | MCP server for AI assistants; takes an access token, not a JWT ([MCP.md](MCP.md)) |
 | GET | `/health` | Check that the process is running |
 | GET | `/ready` | Check that the database is reachable |
 
@@ -210,6 +228,7 @@ The browser's Web Speech API creates the transcript. The server calculates pace,
 - **AI output:** responses are schema-validated, scores are clamped, and transient failures are retried.
 - **Quota protection:** each user has per-minute AI limits and 3 interview starts per day by default.
 - **Access control:** every session and resume lookup is scoped to the authenticated user.
+- **AI assistant access:** the MCP server only reads data. Its tokens are hashed, can expire or be revoked, and identify the user, so tools never take a user ID.
 - **Prompt safety:** user text is fenced as data, and contact details are removed before resume analysis.
 - **Uploads:** resumes are limited to 5 MB and validated before parsing.
 - **Operations:** each response has an `X-Request-ID`, and `/ready` verifies database access.
@@ -229,6 +248,7 @@ The browser's Web Speech API creates the transcript. The server calculates pace,
 | `FAKE_LLM_LATENCY_MS` | No | Delay of each fake reply, default 800 |
 | `REDIS_URL` | No | Not used yet; needed from phase 2 of [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) |
 | `ASYNC_EVALUATION` | No | Not used yet; `true` requires `REDIS_URL` (phase 3) |
+| `MCP_USER_RPM` | No | MCP requests per minute per user, default 60 |
 | `WEB_CONCURRENCY` | No | gunicorn workers in the Docker image, default 1 |
 | `VITE_API_URL` | Frontend | API base URL, with no trailing slash |
 

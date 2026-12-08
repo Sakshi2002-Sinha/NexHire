@@ -3,9 +3,10 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.dependencies import get_db
-from app.models import InterviewSession, User
-from app.schemas import HistoryResponse, InterviewDetailResponse, SessionSummary
+from app.models import User
+from app.schemas import HistoryResponse, InterviewDetailResponse
 from app.services import interview_service as service
+from app.services.history_service import list_sessions
 
 router = APIRouter(prefix="/history", tags=["History"])
 
@@ -17,25 +18,7 @@ def get_history(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    base = db.query(InterviewSession).filter(InterviewSession.user_id == user.id)
-    total = base.count()
-    sessions = base.order_by(InterviewSession.created_at.desc()).offset(offset).limit(limit).all()
-    counts = service.answered_counts(db, [s.id for s in sessions])
-    return HistoryResponse(
-        total=total,
-        sessions=[
-            SessionSummary(
-                session_id=s.id,
-                role=s.role,
-                difficulty=s.difficulty,
-                status=s.status,
-                score=s.total_score,
-                questions_answered=counts.get(s.id, 0),
-                created_at=s.created_at,
-            )
-            for s in sessions
-        ],
-    )
+    return list_sessions(db, user.id, limit, offset)
 
 
 @router.get("/{session_id}", response_model=InterviewDetailResponse)
